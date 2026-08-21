@@ -1,0 +1,24 @@
+[project]
+name = "cessda-cdc-skg-if-graph"
+version = "0.1.0"
+description = "An SKG-IF ontology representation of the CESSDA Data Catalogue metadata."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "dartfx-rdf",
+    "fastapi>=0.141.1",
+    "kuha-common",
+    "pyld>=3.1.0",
+    "pyshacl>=0.40.1",
+    "rdflib>=7.6.0",
+    "requests>=2.34.2",
+    "uvicorn>=0.52.4",
+]
+
+[build-system]
+requires = ["uv_build>=0.9.8,<0.10.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+dartfx-rdf = { git = "https://github.com/DataArtifex/rdf-toolkit.git" }
+kuha-common = { git = "https://gitlab.tuni.fi/fsd/kuha_common.git" }
