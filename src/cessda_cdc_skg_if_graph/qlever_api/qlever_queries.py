@@ -120,12 +120,12 @@ def product(file_id: str) -> dict:
     response.raise_for_status()
 
     g = Graph()
-    g.parse(data=response.text, format="turtle")
+    g.parse(data=response.content, format="turtle")
 
     if len(g) == 0:
         return {}
 
-    flat = json.loads(g.serialize(format="json-ld"))
+    flat = json.loads(g.serialize(format="json-ld", ensure_ascii=False))
     frame = {"@context": _build_context(), **_JSON_LD_FRAME}
     return jsonld.frame(flat, frame)
 

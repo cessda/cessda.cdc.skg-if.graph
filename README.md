@@ -13,6 +13,8 @@ uv sync
 Use 'generate_skg_if' notebook
 
 ## API
+# API
+Ensure triples have been indexed to Qlever server and server has been started
 ```
 uv run uvicorn src.cessda_cdc_skg_if_graph.qlever_api.api:app --reload --log-level debug
 ```
