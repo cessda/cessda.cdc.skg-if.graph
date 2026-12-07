@@ -1,0 +1,276 @@
+PREFIX bido:     <http://purl.org/spar/bido/>
+PREFIX cito:     <http://purl.org/spar/cito/>
+PREFIX co:       <http://purl.org/co/>
+PREFIX datacite: <http://purl.org/spar/datacite/>
+PREFIX dcat:     <http://www.w3.org/ns/dcat#>
+PREFIX dcterms:  <http://purl.org/dc/terms/>
+PREFIX fabio:    <http://purl.org/spar/fabio/>
+PREFIX foaf:     <http://xmlns.com/foaf/0.1/>
+PREFIX frapo:    <http://purl.org/cerif/frapo/>
+PREFIX frbr:     <http://purl.org/vocab/frbr/core#>
+PREFIX literal:  <http://www.essepuntato.it/2010/06/literalreification/>
+PREFIX odrl:     <http://www.w3.org/ns/odrl/2/>
+PREFIX prism:    <http://prismstandard.org/namespaces/basic/2.0/>
+PREFIX pro:      <http://purl.org/spar/pro/>
+PREFIX pso:      <http://purl.org/spar/pso/>
+PREFIX rdf:      <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX scoro:    <http://purl.org/spar/scoro/>
+PREFIX skos:     <http://www.w3.org/2004/02/skos/core#>
+PREFIX xsd:      <http://www.w3.org/2001/XMLSchema#>
+
+CONSTRUCT {
+  # Work
+  ?work a fabio:Work .
+  ?work rdf:type ?workType .
+  ?work dcterms:title ?title .
+  ?work dcterms:abstract ?abstract .
+
+  # Work identifiers
+  ?work datacite:hasIdentifier ?workId .
+  ?workId a datacite:Identifier .
+  ?workId datacite:usesIdentifierScheme ?workIdScheme .
+  ?workId literal:hasLiteralValue ?workIdValue .
+
+  # Related works
+  ?work frbr:partOf ?partOf .
+  ?work frbr:revisionOf ?revisionOf .
+  ?work frbr:supplement ?supplement .
+  ?work cito:cites ?cites .
+  ?work cito:isDocumentedBy ?isDocumentedBy .
+  ?work dcterms:relation ?relevantOrg .
+  ?work frapo:isFundedBy ?grant .
+
+  # Topics
+  ?work bido:holdsBibliometricDataInTime ?topicNode .
+  ?topicNode a bido:BibliometricDataInTime .
+  ?topicNode bido:withBibliometricData ?topic .
+  ?topic a fabio:SubjectTerm .
+  ?topic datacite:hasIdentifier ?topicId .
+  ?topicId a datacite:Identifier .
+  ?topicId datacite:usesIdentifierScheme ?topicIdScheme .
+  ?topicId literal:hasLiteralValue ?topicIdValue .
+  ?topic skos:prefLabel ?topicLabel .
+
+  # Contributions
+  ?work pro:isRelatedToRoleInTime ?roleInTime .
+  ?roleInTime a pro:RoleInTime .
+  ?roleInTime pro:withRole ?role .
+  ?roleInTime co:index ?rank .
+  ?roleInTime scoro:withContribution ?contributionType .
+  ?roleInTime pro:isHeldBy ?contributor .
+  ?contributor a foaf:Agent .
+  ?contributor foaf:name ?contributorName .
+  ?contributor datacite:hasIdentifier ?contributorId .
+  ?contributorId a datacite:Identifier .
+  ?contributorId datacite:usesIdentifierScheme ?contributorIdScheme .
+  ?contributorId literal:hasLiteralValue ?contributorIdValue .
+  ?roleInTime pro:relatesToOrganization ?affiliation .
+  ?affiliation a foaf:Organization .
+  ?affiliation skos:altLabel ?affiliationLabel .
+  ?affiliation datacite:hasIdentifier ?affiliationId .
+  ?affiliationId a datacite:Identifier .
+  ?affiliationId datacite:usesIdentifierScheme ?affiliationIdScheme .
+  ?affiliationId literal:hasLiteralValue ?affiliationIdValue .
+
+  # Expression
+  ?work frbr:realization ?expression .
+  ?expression a fabio:Expression .
+  ?expression rdf:type ?exprType .
+  ?expression datacite:hasIdentifier ?exprId .
+  ?exprId a datacite:Identifier .
+  ?exprId datacite:usesIdentifierScheme ?exprIdScheme .
+  ?exprId literal:hasLiteralValue ?exprIdValue .
+  ?expression prism:volume ?volume .
+  ?expression prism:issueIdentifier ?issue .
+  ?expression prism:edition ?edition .
+  ?expression prism:versionIdentifier ?version .
+  ?expression fabio:hasSequenceIdentifier ?number .
+  ?expression dcterms:created ?dateCreated .
+  ?expression dcterms:issued ?datePublished .
+  ?expression dcterms:dateAccepted ?dateAccepted .
+  ?expression dcterms:dateCopyrighted ?dateCopyrighted .
+  ?expression dcterms:modified ?dateModified .
+  ?expression dcterms:valid ?dateValid .
+  ?expression fabio:hasAccessDate ?dateAccess .
+  ?expression fabio:hasCorrectionDate ?dateCorrection .
+  ?expression fabio:hasDateCollected ?dateCollected .
+  ?expression fabio:hasDateReceived ?dateReceived .
+  ?expression fabio:hasDecisionDate ?dateDecision .
+  ?expression fabio:hasDepositDate ?dateDeposit .
+  ?expression fabio:hasDistributionDate ?dateDistribution .
+  ?expression fabio:hasEmbargoDate ?dateEmbargo .
+  ?expression fabio:hasRequestDate ?dateRequest .
+  ?expression fabio:hasRetractionDate ?dateRetraction .
+
+  # Access status
+  ?expression pso:holdsStatusInTime ?statusNode .
+  ?statusNode a pso:StatusInTime .
+  ?statusNode pso:withStatus ?accessStatus .
+  ?statusNode dcterms:description ?accessDescription .
+
+  # Venue
+  ?expression frbr:partOf ?venue .
+  ?venue a fabio:ExpressionCollection .
+  ?venue frapo:hasAcronym ?venueAcronym .
+  ?venue dcterms:title ?venueTitle .
+  ?venue datacite:hasIdentifier ?venueId .
+  ?venueId a datacite:Identifier .
+  ?venueId datacite:usesIdentifierScheme ?venueIdScheme .
+  ?venueId literal:hasLiteralValue ?venueIdValue .
+
+  # Access service
+  ?expression dcat:accessService ?accessService .
+  ?accessService a dcat:DataService .
+  ?accessService foaf:name ?serviceName .
+  ?accessService datacite:hasIdentifier ?serviceId .
+  ?serviceId a datacite:Identifier .
+  ?serviceId datacite:usesIdentifierScheme ?serviceIdScheme .
+  ?serviceId literal:hasLiteralValue ?serviceIdValue .
+  ?accessService odrl:hasPolicy ?policy .
+  ?policy a odrl:Policy .
+  ?policy dcterms:description ?policyDescription .
+  ?policy odrl:action ?policyAction .
+
+  # Manifestation (page info)
+  ?expression frbr:embodiment ?manifestation .
+  ?manifestation prism:startingPage ?pageStart .
+  ?manifestation prism:endingPage ?pageEnd .
+}
+WHERE {
+  BIND(<https://w3id.org/skg-if/ontology/$FILE_ID> AS ?work)
+  ?work a fabio:Work .
+
+  # Titles and abstracts
+  OPTIONAL { ?work dcterms:title    ?title    }
+  OPTIONAL { ?work dcterms:abstract ?abstract }
+
+  # Work-level identifiers
+  OPTIONAL {
+    ?work datacite:hasIdentifier ?workId .
+    OPTIONAL { ?workId datacite:usesIdentifierScheme ?workIdScheme }
+    OPTIONAL { ?workId literal:hasLiteralValue      ?workIdValue  }
+  }
+
+  # Work type (subclass: ScholarlyWork, Dataset, Software, ...)
+  OPTIONAL { ?work rdf:type ?workType .
+             FILTER(?workType != fabio:Work) }
+
+  # Related works
+  OPTIONAL { ?work frbr:partOf      ?partOf      }
+  OPTIONAL { ?work frbr:revisionOf  ?revisionOf  }
+  OPTIONAL { ?work frbr:supplement  ?supplement  }
+  OPTIONAL { ?work cito:cites           ?cites           }
+  OPTIONAL { ?work cito:isDocumentedBy  ?isDocumentedBy  }
+
+  # Relevant organisations and funding
+  OPTIONAL { ?work dcterms:relation  ?relevantOrg }
+  OPTIONAL { ?work frapo:isFundedBy  ?grant       }
+
+  # Topics
+  OPTIONAL {
+    ?work bido:holdsBibliometricDataInTime ?topicNode .
+    OPTIONAL {
+      ?topicNode bido:withBibliometricData ?topic .
+      OPTIONAL {
+        ?topic datacite:hasIdentifier ?topicId .
+        OPTIONAL { ?topicId datacite:usesIdentifierScheme ?topicIdScheme }
+        OPTIONAL { ?topicId literal:hasLiteralValue ?topicIdValue }
+      }
+      OPTIONAL { ?topic skos:prefLabel ?topicLabel }
+    }
+  }
+
+  # Contributions (role in time)
+  OPTIONAL {
+    ?work pro:isRelatedToRoleInTime ?roleInTime .
+    OPTIONAL { ?roleInTime pro:withRole            ?role             }
+    OPTIONAL { ?roleInTime co:index                ?rank             }
+    OPTIONAL { ?roleInTime scoro:withContribution  ?contributionType }
+    OPTIONAL {
+      ?roleInTime pro:isHeldBy ?contributor .
+      OPTIONAL { ?contributor foaf:name ?contributorName }
+      OPTIONAL {
+        ?contributor datacite:hasIdentifier ?contributorId .
+        OPTIONAL { ?contributorId datacite:usesIdentifierScheme ?contributorIdScheme }
+        OPTIONAL { ?contributorId literal:hasLiteralValue ?contributorIdValue }
+      }
+    }
+    OPTIONAL {
+      ?roleInTime pro:relatesToOrganization ?affiliation .
+      OPTIONAL { ?affiliation skos:altLabel ?affiliationLabel }
+      OPTIONAL {
+        ?affiliation datacite:hasIdentifier ?affiliationId .
+        OPTIONAL { ?affiliationId datacite:usesIdentifierScheme ?affiliationIdScheme }
+        OPTIONAL { ?affiliationId literal:hasLiteralValue ?affiliationIdValue }
+      }
+    }
+  }
+
+  # Expressions (versions / manifestations)
+  OPTIONAL {
+    ?work frbr:realization ?expression .
+
+    OPTIONAL { ?expression rdf:type ?exprType }
+    OPTIONAL {
+      ?expression datacite:hasIdentifier ?exprId .
+      OPTIONAL { ?exprId datacite:usesIdentifierScheme ?exprIdScheme }
+      OPTIONAL { ?exprId literal:hasLiteralValue        ?exprIdValue  }
+    }
+    OPTIONAL { ?expression prism:volume            ?volume   }
+    OPTIONAL { ?expression prism:issueIdentifier   ?issue    }
+    OPTIONAL { ?expression prism:edition           ?edition  }
+    OPTIONAL { ?expression prism:versionIdentifier ?version  }
+    OPTIONAL { ?expression fabio:hasSequenceIdentifier ?number }
+    OPTIONAL { ?expression dcterms:created        ?dateCreated        }
+    OPTIONAL { ?expression dcterms:issued         ?datePublished      }
+    OPTIONAL { ?expression dcterms:dateAccepted   ?dateAccepted       }
+    OPTIONAL { ?expression dcterms:dateCopyrighted ?dateCopyrighted   }
+    OPTIONAL { ?expression dcterms:modified       ?dateModified       }
+    OPTIONAL { ?expression dcterms:valid          ?dateValid          }
+    OPTIONAL { ?expression fabio:hasAccessDate      ?dateAccess       }
+    OPTIONAL { ?expression fabio:hasCorrectionDate  ?dateCorrection   }
+    OPTIONAL { ?expression fabio:hasDateCollected   ?dateCollected    }
+    OPTIONAL { ?expression fabio:hasDateReceived    ?dateReceived     }
+    OPTIONAL { ?expression fabio:hasDecisionDate    ?dateDecision     }
+    OPTIONAL { ?expression fabio:hasDepositDate     ?dateDeposit      }
+    OPTIONAL { ?expression fabio:hasDistributionDate ?dateDistribution }
+    OPTIONAL { ?expression fabio:hasEmbargoDate     ?dateEmbargo      }
+    OPTIONAL { ?expression fabio:hasRequestDate     ?dateRequest      }
+    OPTIONAL { ?expression fabio:hasRetractionDate  ?dateRetraction   }
+
+    OPTIONAL {
+      ?expression pso:holdsStatusInTime ?statusNode .
+      OPTIONAL { ?statusNode pso:withStatus      ?accessStatus      }
+      OPTIONAL { ?statusNode dcterms:description ?accessDescription }
+    }
+    OPTIONAL {
+      ?expression frbr:partOf ?venue .
+      OPTIONAL { ?venue frapo:hasAcronym ?venueAcronym }
+      OPTIONAL { ?venue dcterms:title ?venueTitle }
+      OPTIONAL {
+        ?venue datacite:hasIdentifier ?venueId .
+        OPTIONAL { ?venueId datacite:usesIdentifierScheme ?venueIdScheme }
+        OPTIONAL { ?venueId literal:hasLiteralValue ?venueIdValue }
+      }
+    }
+    OPTIONAL {
+      ?expression dcat:accessService ?accessService .
+      OPTIONAL { ?accessService foaf:name ?serviceName }
+      OPTIONAL {
+        ?accessService datacite:hasIdentifier ?serviceId .
+        OPTIONAL { ?serviceId datacite:usesIdentifierScheme ?serviceIdScheme }
+        OPTIONAL { ?serviceId literal:hasLiteralValue ?serviceIdValue }
+      }
+      OPTIONAL {
+        ?accessService odrl:hasPolicy ?policy .
+        OPTIONAL { ?policy dcterms:description ?policyDescription }
+        OPTIONAL { ?policy odrl:action ?policyAction }
+      }
+    }
+    OPTIONAL {
+      ?expression frbr:embodiment ?manifestation .
+      OPTIONAL { ?manifestation prism:startingPage ?pageStart }
+      OPTIONAL { ?manifestation prism:endingPage   ?pageEnd   }
+    }
+  }
+}

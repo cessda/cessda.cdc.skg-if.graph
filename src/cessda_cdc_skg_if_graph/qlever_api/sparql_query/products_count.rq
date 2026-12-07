@@ -1,0 +1,16 @@
+PREFIX bido:     <http://purl.org/spar/bido/>
+PREFIX datacite: <http://purl.org/spar/datacite/>
+PREFIX dcterms:  <http://purl.org/dc/terms/>
+PREFIX fabio:    <http://purl.org/spar/fabio/>
+PREFIX foaf:     <http://xmlns.com/foaf/0.1/>
+PREFIX literal:  <http://www.essepuntato.it/2010/06/literalreification/>
+PREFIX pro:      <http://purl.org/spar/pro/>
+PREFIX skg-o:    <https://w3id.org/skg-if/ontology/>
+
+SELECT (COUNT(DISTINCT ?work) AS ?total)
+WHERE {
+    ?work a fabio:Work .
+    BIND(STRAFTER(STR(?work), STR(skg-o:)) AS ?fileId)
+    FILTER(REGEX(?fileId, "^[0-9a-f]{64}$"))
+    $FILTER_CLAUSE
+}
