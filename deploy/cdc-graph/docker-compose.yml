@@ -1,0 +1,49 @@
+# cdc-graph (PRODUCTION): QLever (graph baked into the image) + QLever UI + API, behind Caddy at https://graph.skg-if.cessda.eu
+# Lives on the docker host in /srv/apps/cdc-graph/. No published ports: Caddy is the only ingress.
+# Public paths (see ../Caddyfile.snippet): /sparql = SPARQL endpoint, /api = API, / = UI.
+# Needs /srv/apps/cdc-graph/.env with  ACCESS_TOKEN=<secret>  and the version pin  CDC_GRAPH_TAG=v<VERSION>
+# (deploy.sh writes the pin, so a bare "docker compose up -d" cannot drift to another tag). No Watchtower: manual deploys.
+services:
+  qlever:
+    image: ghcr.io/cessda/cdc-skg-if-graph-qlever:${CDC_GRAPH_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      ACCESS_TOKEN: ${ACCESS_TOKEN:?set ACCESS_TOKEN in .env}
+      QLEVER_MEMORY_MAX: ${QLEVER_MEMORY_MAX:-2G}
+      QLEVER_THREADS: ${QLEVER_THREADS:-2}
+    mem_limit: ${QLEVER_MEM_LIMIT:-3g}
+    cpus: 2
+    networks:
+      internal:
+      cdc-graph-net:
+        aliases:
+          - cdc-graph-qlever-prod
+
+  ui:
+    image: ghcr.io/cessda/cdc-skg-if-graph-ui:${CDC_GRAPH_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      SPARQL_PUBLIC_URL: https://graph.skg-if.cessda.eu/sparql
+    mem_limit: 512m
+    networks:
+      cdc-graph-net:
+        aliases:
+          - cdc-graph-ui-prod
+
+  api:
+    image: ghcr.io/cessda/cdc-skg-if-graph-api:${CDC_GRAPH_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      QLEVER_URL: http://qlever:7019
+      ROOT_PATH: /api
+    mem_limit: 512m
+    networks:
+      internal:
+      cdc-graph-net:
+        aliases:
+          - cdc-graph-api-prod
+
+networks:
+  internal:
+  cdc-graph-net:
+    external: true

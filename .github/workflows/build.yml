@@ -1,0 +1,115 @@
+name: Build images
+
+# On every push to main: build the three images (QLever with the graph baked in, the UI, the API) and push them as
+# :staging and :sha-<commit>. Staging follows :staging (Watchtower on the host). Production only gets what a release
+# re-tags (release.yml). The triples come from the GitHub release named in data/TRIPLES_RELEASE.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  OWNER: ${{ github.repository_owner }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the triples archive of the release named in data/TRIPLES_RELEASE
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(tr -d '[:space:]' < data/TRIPLES_RELEASE)
+          echo "triples release: $tag"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'triples-*.tar.gz' --pattern manifest.json --dir data
+          mv data/triples-*.tar.gz data/triples.tar.gz
+          cat data/manifest.json
+
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # QLever: build, check the loaded graph against the manifest, then push
+      - name: Build the QLever image (not pushed yet)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/qlever/Dockerfile
+          load: true
+          tags: cdc-qlever:ci
+          cache-from: type=gha,scope=qlever
+          cache-to: type=gha,scope=qlever,mode=max
+
+      - name: Check the triple count against the manifest
+        run: |
+          docker run -d --name qlever-ci -e ACCESS_TOKEN=ci-only -p 7019:7019 cdc-qlever:ci
+          expected=$(python3 -c "import json; print(json.load(open('data/manifest.json'))['triples'])")
+          for i in $(seq 1 30); do
+            got=$(curl -s -G http://localhost:7019 --data-urlencode 'query=SELECT (COUNT(*) AS ?n) WHERE {?s ?p ?o}' \
+                  -H 'Accept: text/csv' | tail -1 || true)
+            [ -n "$got" ] && break
+            sleep 2
+          done
+          echo "expected=$expected got=$got"
+          [ "$got" = "$expected" ] || { docker logs qlever-ci | tail -20; exit 1; }
+          docker rm -f qlever-ci
+
+      - id: meta-qlever
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.OWNER }}/cdc-skg-if-graph-qlever
+          tags: |
+            type=raw,value=staging
+            type=sha,prefix=sha-,format=long
+      - name: Push the QLever image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/qlever/Dockerfile
+          push: true
+          tags: ${{ steps.meta-qlever.outputs.tags }}
+          cache-from: type=gha,scope=qlever
+
+      # UI
+      - id: meta-ui
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.OWNER }}/cdc-skg-if-graph-ui
+          tags: |
+            type=raw,value=staging
+            type=sha,prefix=sha-,format=long
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/ui/Dockerfile
+          push: true
+          tags: ${{ steps.meta-ui.outputs.tags }}
+          cache-from: type=gha,scope=ui
+          cache-to: type=gha,scope=ui,mode=max
+
+      # API
+      - id: meta-api
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.OWNER }}/cdc-skg-if-graph-api
+          tags: |
+            type=raw,value=staging
+            type=sha,prefix=sha-,format=long
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/api/Dockerfile
+          push: true
+          tags: ${{ steps.meta-api.outputs.tags }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max

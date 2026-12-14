@@ -1,0 +1,48 @@
+# Local run of the whole stack: QLever (graph baked into the image), the UI and the API.
+#   data/triples.tar.gz must exist for the build (see README, "Docker").
+#   docker compose up --build
+#
+# Restart to refresh: put .nt files in ./data/triples and restart the qlever service; if they differ from what the image
+# was built from, the index is rebuilt at start (a failed rebuild keeps the old index):
+#   docker compose restart qlever
+# UI:  http://localhost:8176/default   SPARQL: http://localhost:7019   API: http://localhost:8000/products
+services:
+  qlever:
+    build:
+      context: .
+      dockerfile: docker/qlever/Dockerfile
+    image: cdc-skg-if-graph-qlever:dev
+    environment:
+      ACCESS_TOKEN: ${ACCESS_TOKEN:-dev-token-change-me}
+    volumes:
+      - ./data/triples:/data/triples:ro
+    ports:
+      - "${QLEVER_PORT:-7019}:7019"
+    restart: unless-stopped
+
+  ui:
+    build:
+      context: .
+      dockerfile: docker/ui/Dockerfile
+    image: cdc-skg-if-graph-ui:dev
+    environment:
+      SPARQL_PUBLIC_URL: ${SPARQL_PUBLIC_URL:-http://localhost:7019}
+    ports:
+      - "${UI_PORT:-8176}:7000"
+    depends_on:
+      - qlever
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+    image: cdc-skg-if-graph-api:dev
+    environment:
+      QLEVER_URL: http://qlever:7019
+      ROOT_PATH: ${ROOT_PATH:-}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      - qlever
+    restart: unless-stopped

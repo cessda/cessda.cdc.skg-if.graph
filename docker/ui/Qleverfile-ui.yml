@@ -1,0 +1,596 @@
+config:
+  backend:
+    name: Default
+    slug: default
+    sortKey: 1
+    baseUrl: __SPARQL_PUBLIC_URL__
+    apiToken: ''
+    isDefault: true
+    isNoSlugMode: 'False'
+    maxDefault: '100'
+    filteredLanguage: en
+    dynamicSuggestions: '2'
+    defaultModeTimeout: '5.0'
+    mixedModeTimeout: '1.0'
+    suggestSubjects: |-
+      %PREFIXES%
+      # IF CURRENT_WORD_EMPTY #
+
+      %WARMUP_QUERY_1%
+
+      # ELSE #
+
+      SELECT ?qleverui_entity (SAMPLE(?name) AS ?qleverui_name) (SAMPLE(?alias) AS ?qleverui_alias) (SAMPLE(?count) AS ?qleverui_count) WHERE {
+        { %WARMUP_QUERY_2% }
+        # IF !CURRENT_WORD_EMPTY #
+        FILTER (REGEX(?alias, "^\"%CURRENT_WORD%") || REGEX(?alias, "^<%CURRENT_WORD%"))
+        # ENDIF #
+      } GROUP BY ?qleverui_entity ORDER BY DESC(?qleverui_count)
+
+      # ENDIF #
+    suggestPredicates: |-
+      %PREFIXES%
+      # IF !CURRENT_SUBJECT_VARIABLE #
+
+      SELECT ?qleverui_entity
+                    (MIN(?name) as ?qleverui_name)
+                    (MIN(?alias) as ?qleverui_alias)
+                    (SAMPLE(?count_2) as ?qleverui_count)
+                    ?qleverui_reversed WHERE {
+
+        { { SELECT ?qleverui_entity (COUNT(?qleverui_tmp) AS ?count_2)
+          WHERE { %CURRENT_SUBJECT% ?qleverui_entity ?qleverui_tmp  }
+          GROUP BY ?qleverui_entity }
+        BIND (0 AS ?qleverui_reversed) }
+        UNION
+        { { SELECT ?qleverui_entity (COUNT(?qleverui_tmp) AS ?count_2)
+          WHERE { ?qleverui_tmp ?qleverui_entity %CURRENT_SUBJECT%  }
+          GROUP BY ?qleverui_entity }
+          BIND (1 AS ?qleverui_reversed) }
+        { %WARMUP_QUERY_5% }
+        # IF !CURRENT_WORD_EMPTY #
+        FILTER REGEX(?alias, "%CURRENT_WORD%", "i")
+        # ENDIF #
+      } GROUP BY ?qleverui_entity ?qleverui_reversed ORDER BY DESC(?qleverui_count)
+
+      # ENDIF #
+      # IF CONNECTED_TRIPLES_EMPTY AND CURRENT_SUBJECT_VARIABLE #
+
+      SELECT ?qleverui_entity
+                    (MIN(?name) as ?qleverui_name)
+                    (MIN(?alias) as ?qleverui_alias)
+                    (SAMPLE(?count_1) as ?qleverui_count) WHERE {
+        { %WARMUP_QUERY_4% }
+        # IF !CURRENT_WORD_EMPTY #
+        FILTER REGEX(?alias, "%CURRENT_WORD%", "i")
+        # ENDIF #
+      } GROUP BY ?qleverui_entity ORDER BY DESC(?qleverui_count)
+
+      # ENDIF #
+
+      # IF !CONNECTED_TRIPLES_EMPTY AND CURRENT_SUBJECT_VARIABLE #
+
+      SELECT ?qleverui_entity
+                    (MIN(?name) as ?qleverui_name)
+                    (MIN(?alias) as ?qleverui_alias)
+                    (SAMPLE(?count_2) as ?qleverui_count) WHERE {
+        { SELECT ?qleverui_entity (COUNT(?qleverui_entity) AS ?count_2)
+          WHERE { %CONNECTED_TRIPLES% %CURRENT_SUBJECT% ql:has-predicate ?qleverui_entity }
+          GROUP BY ?qleverui_entity }
+        { %WARMUP_QUERY_5% }
+        # IF !CURRENT_WORD_EMPTY #
+        FILTER REGEX(?alias, "%CURRENT_WORD%", "i")
+        # ENDIF #
+      } GROUP BY ?qleverui_entity ORDER BY DESC(?qleverui_count)
+
+      # ENDIF #
+    suggestObjects: |-
+      %PREFIXES%
+      SELECT ?qleverui_entity
+                    (MIN(?name) AS ?qleverui_name)
+                    (MIN(?alias) AS ?qleverui_alias)
+                    (MAX(?count_1) AS ?qleverui_count) WHERE {
+        {
+
+          { SELECT ?qleverui_entity ?name ?alias ?count_1 WHERE {
+            { SELECT ?qleverui_entity (COUNT(?qleverui_entity) AS ?count_1) WHERE {
+              %CONNECTED_TRIPLES% %CURRENT_SUBJECT% %CURRENT_PREDICATE% ?qleverui_entity .
+            } GROUP BY ?qleverui_entity }
+            { %WARMUP_QUERY_3% }
+            # IF !CURRENT_WORD_EMPTY #
+            FILTER (REGEX(?alias, "^\"%CURRENT_WORD%") || REGEX(?alias, "^<%CURRENT_WORD%"))
+            # ENDIF #
+          } }
+
+        } UNION {
+
+          { SELECT ?qleverui_entity ?name ?alias ?count_1 WHERE {
+            { SELECT ?qleverui_entity (COUNT(?qleverui_entity) AS ?count_1) WHERE {
+              %CONNECTED_TRIPLES% %CURRENT_SUBJECT% %CURRENT_PREDICATE% ?qleverui_entity
+            } GROUP BY ?qleverui_entity }
+            %ENTITY_NAME_AND_ALIAS_PATTERN_DEFAULT%
+            # IF !CURRENT_WORD_EMPTY #
+            FILTER (REGEX(?alias, "^\"%CURRENT_WORD%") || REGEX(?alias, "^<%CURRENT_WORD%"))
+            # ENDIF #
+          } }
+
+        }
+      } GROUP BY ?qleverui_entity ORDER BY DESC(?qleverui_count)
+    subjectName: ''
+    alternativeSubjectName: ''
+    predicateName: ''
+    alternativePredicateName: ''
+    objectName: ''
+    alternativeObjectName: ''
+    replacePredicates: ''
+    supportedKeywords: as,ask,base,bind,by,construct,contains-entity,contains-word,data,delete,describe,distinct,filter,from,graph,group,has-predicate,having,insert,internal,keywords,limit,minus,named,not,offset,optional,optional,order,prefix,select,service,sort,textlimit,union,using,values,where,with
+    supportedFunctions: asc, desc, avg, values, score, text, count, sample, min, max,
+      average, concat, group_concat, langMatches, lang, regex, sum, dist, contains,
+      str, strlen, substr, strstarts, strends, strbefore, strafter, contains, year,
+      month, day, rand, abs, ceil, floor, round, log, exp, sqrt, sin, cos, tan, if,
+      coalesce, bound, concat, replace, encode_for_uri, isiri, isblank, isliteral,
+      isNumeric, bound
+    supportedPredicateSuggestions: ''
+    suggestPrefixnamesForPredicates: 'True'
+    fillPrefixes: 'True'
+    filterEntities: 'False'
+    suggestedPrefixes: |-
+      @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+      @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+      @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+      @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+      @prefix cdc: <https://datacatalogue.cessda.eu/ns/cdc#> .
+      @prefix dcterms: <http://purl.org/dc/terms/> .
+      @prefix datacite: <http://purl.org/spar/datacite/> .
+      @prefix literal: <http://www.essepuntato.it/2010/06/literalreification/> .
+      @prefix fabio: <http://purl.org/spar/fabio/> .
+      @prefix pro: <http://purl.org/spar/pro/> .
+      @prefix foaf: <http://xmlns.com/foaf/0.1/> .
+      @prefix frapo: <http://purl.org/cerif/frapo/> .
+      @prefix owl: <http://www.w3.org/2002/07/owl#> .
+    suggestionEntityVariable: ?qleverui_entity
+    suggestionNameVariable: ?qleverui_name
+    suggestionAltNameVariable: ?qleverui_alias
+    suggestionReversedVariable: ?qleverui_reversed
+    frequentPredicates: ''
+    frequentPatternsWithoutOrder: ''
+    entityNameAndAliasPattern: BIND(?qleverui_entity AS ?name) BIND(?qleverui_entity
+      AS ?alias)
+    entityScorePattern: '{ SELECT ?qleverui_entity (COUNT(?qleverui_tmp) AS ?count)
+      WHERE { ?qleverui_entity ql:has-predicate ?qleverui_tmp } GROUP BY ?qleverui_entity
+      }'
+    predicateNameAndAliasPatternWithoutContext: BIND(?qleverui_entity AS ?name) BIND(?qleverui_entity
+      AS ?alias)
+    predicateNameAndAliasPatternWithContext: BIND(?qleverui_entity AS ?name) BIND(?qleverui_entity
+      AS ?alias)
+    entityNameAndAliasPatternDefault: BIND(?qleverui_entity AS ?name) BIND(?qleverui_entity
+      AS ?alias)
+    predicateNameAndAliasPatternWithoutContextDefault: BIND(?qleverui_entity AS ?name)
+      BIND(?qleverui_entity AS ?alias)
+    predicateNameAndAliasPatternWithContextDefault: BIND(?qleverui_entity AS ?name)
+      BIND(?qleverui_entity AS ?alias)
+    warmupQuery1: |-
+      SELECT ?qleverui_entity (SAMPLE(?name) AS ?qleverui_name) (SAMPLE(?alias) AS ?qleverui_alias) (SAMPLE(?count) AS ?qleverui_count) WHERE {
+        { SELECT ?qleverui_entity ?name ?alias ?count WHERE {
+          %ENTITY_SCORE_PATTERN%
+          %ENTITY_NAME_AND_ALIAS_PATTERN% }
+        ORDER BY ?qleverui_entity }
+      } GROUP BY ?qleverui_entity ORDER BY DESC(?qleverui_count)
+    warmupQuery2: |-
+      SELECT ?qleverui_entity ?name ?alias ?count WHERE {
+        %ENTITY_SCORE_PATTERN%
+        %ENTITY_NAME_AND_ALIAS_PATTERN%
+      } ORDER BY ?alias
+    warmupQuery3: |-
+      SELECT ?qleverui_entity ?name ?alias ?count WHERE {
+        %ENTITY_SCORE_PATTERN%
+        %ENTITY_NAME_AND_ALIAS_PATTERN%
+      } ORDER BY ?qleverui_entity
+    warmupQuery4: |-
+      SELECT ?qleverui_entity ?name ?alias ?count_1 WHERE {
+        { { SELECT ?qleverui_entity (COUNT(?qleverui_entity) AS ?count_1) WHERE { ?x ql:has-predicate ?qleverui_entity } GROUP BY ?qleverui_entity }
+          %PREDICATE_NAME_AND_ALIAS_PATTERN_WITHOUT_CONTEXT% .
+          FILTER (?qleverui_entity != <QLever-internal-function/langtag>)
+        } UNION {
+          { SELECT ?qleverui_entity (COUNT(?qleverui_entity) AS ?count_1) WHERE { ?x ql:has-predicate ?qleverui_entity } GROUP BY ?qleverui_entity }
+          %PREDICATE_NAME_AND_ALIAS_PATTERN_WITHOUT_CONTEXT_DEFAULT% .
+          FILTER (?qleverui_entity != <QLever-internal-function/langtag>)
+        } }
+    warmupQuery5: |-
+      SELECT ?qleverui_entity ?name ?alias ?count_1 WHERE {
+        { { SELECT ?qleverui_entity (COUNT(?qleverui_entity) AS ?count_1) WHERE { ?x ql:has-predicate ?qleverui_entity } GROUP BY ?qleverui_entity }
+          %PREDICATE_NAME_AND_ALIAS_PATTERN_WITH_CONTEXT% .
+          FILTER (?qleverui_entity != <QLever-internal-function/langtag>)
+        } UNION {
+          { SELECT ?qleverui_entity (COUNT(?qleverui_entity) AS ?count_1) WHERE { ?x ql:has-predicate ?qleverui_entity } GROUP BY ?qleverui_entity }
+          %PREDICATE_NAME_AND_ALIAS_PATTERN_WITH_CONTEXT_DEFAULT% .
+          FILTER (?qleverui_entity != <QLever-internal-function/langtag>)
+        } }
+    suggestSubjectsContextInsensitive: |-
+      %PREFIXES%
+      # IF CURRENT_WORD_EMPTY #
+
+      %WARMUP_QUERY_1%
+
+      # ELSE #
+
+      SELECT ?qleverui_entity (SAMPLE(?name) AS ?qleverui_name) (SAMPLE(?alias) AS ?qleverui_alias) (SAMPLE(?count) AS ?qleverui_count) WHERE {
+        { %WARMUP_QUERY_2% }
+        # IF !CURRENT_WORD_EMPTY #
+        FILTER (REGEX(?alias, "^\"%CURRENT_WORD%") || REGEX(?alias, "^<%CURRENT_WORD%"))
+        # ENDIF #
+      } GROUP BY ?qleverui_entity ORDER BY DESC(?qleverui_count)
+
+      # ENDIF #
+    suggestPredicatesContextInsensitive: |-
+      %PREFIXES%
+
+      SELECT ?qleverui_entity
+                    (MIN(?name) as ?qleverui_name)
+                    (MIN(?alias) as ?qleverui_alias)
+                    (SAMPLE(?count_1) as ?qleverui_count) WHERE {
+        { %WARMUP_QUERY_4% }
+        # IF !CURRENT_WORD_EMPTY #
+        FILTER REGEX(?alias, "%CURRENT_WORD%", "i")
+        # ENDIF #
+      } GROUP BY ?qleverui_entity ORDER BY DESC(?qleverui_count)
+    suggestObjectsContextInsensitive: |-
+      %PREFIXES%
+      # IF CURRENT_WORD_EMPTY #
+
+      %WARMUP_QUERY_1%
+
+      # ELSE #
+
+      SELECT ?qleverui_entity (SAMPLE(?name) AS ?qleverui_name) (SAMPLE(?alias) AS ?qleverui_alias) (SAMPLE(?count) AS ?qleverui_count) WHERE {
+        { %WARMUP_QUERY_2% }
+        # IF !CURRENT_WORD_EMPTY #
+        FILTER (REGEX(?alias, "^\"%CURRENT_WORD%") || REGEX(?alias, "^<%CURRENT_WORD%"))
+        # ENDIF #
+      } GROUP BY ?qleverui_entity ORDER BY DESC(?qleverui_count)
+
+      # ENDIF #
+    mapViewBaseURL: ''
+  examples:
+  - name: "1. What is in the graph"
+    sort_key: "01"
+    query: |-
+      SELECT ?type (COUNT(*) AS ?n) WHERE { ?s a ?type } GROUP BY ?type ORDER BY DESC(?n)
+  - name: "2. Studies with 'health' in the title, with their DOI"
+    sort_key: "02"
+    query: |-
+      PREFIX dcterms: <http://purl.org/dc/terms/>
+      PREFIX fabio: <http://purl.org/spar/fabio/>
+      PREFIX datacite: <http://purl.org/spar/datacite/>
+      PREFIX literal: <http://www.essepuntato.it/2010/06/literalreification/>
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      SELECT ?w ?title ?doi WHERE {
+        ?w a fabio:Work ; dcterms:title ?title ;
+           datacite:hasIdentifier ?i .
+        ?i datacite:usesIdentifierScheme datacite:doi ; literal:hasLiteralValue ?doi .
+        FILTER NOT EXISTS { ?w cdc:study_links ?l }   # studies only: publications also are fabio:Work
+        FILTER(CONTAINS(LCASE(?title), "health"))
+      } LIMIT 50
+  - name: "3. Top producers (organisations/agents) by number of studies"
+    sort_key: "03"
+    query: |-
+      PREFIX fabio: <http://purl.org/spar/fabio/>
+      PREFIX pro: <http://purl.org/spar/pro/>
+      PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+      SELECT ?name (COUNT(DISTINCT ?w) AS ?studies) WHERE {
+        ?w a fabio:Work ; pro:isRelatedToRoleInTime ?r .
+        ?r pro:isHeldBy ?a . ?a foaf:name ?name
+      } GROUP BY ?name ORDER BY DESC(?studies) LIMIT 20
+  - name: "4. Most common subject terms"
+    sort_key: "04"
+    query: |-
+      PREFIX fabio: <http://purl.org/spar/fabio/>
+      PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+      SELECT ?label (COUNT(*) AS ?n) WHERE {
+        ?t a fabio:SubjectTerm ; skos:prefLabel ?label
+      } GROUP BY ?label ORDER BY DESC(?n) LIMIT 20
+  - name: "5. Identifier schemes in use (doi, url, ror, orcid, urn, ...)"
+    sort_key: "05"
+    query: |-
+      PREFIX datacite: <http://purl.org/spar/datacite/>
+      SELECT ?scheme (COUNT(*) AS ?n) WHERE { ?i datacite:usesIdentifierScheme ?scheme }
+      GROUP BY ?scheme ORDER BY DESC(?n)
+  - name: "6. Full record for one study (URI taken from query 2)"
+    sort_key: "06"
+    query: |-
+      SELECT ?p ?o WHERE {
+        <https://w3id.org/skg-if/ontology/0002d519fd57428bf186ff234a9be697ec0327806c867c110527ffa65020829b> ?p ?o
+      }
+  - name: "7. Studies with an abstract but no DOI (data-quality check; studies only, see the FILTER)"
+    sort_key: "07"
+    query: |-
+      PREFIX dcterms: <http://purl.org/dc/terms/>
+      PREFIX fabio: <http://purl.org/spar/fabio/>
+      PREFIX datacite: <http://purl.org/spar/datacite/>
+      SELECT ?w ?title WHERE {
+        ?w a fabio:Work ; dcterms:title ?title ; dcterms:abstract ?abs .
+        FILTER NOT EXISTS { ?w <https://datacatalogue.cessda.eu/ns/cdc#study_links> ?l }
+        FILTER NOT EXISTS {
+          ?w datacite:hasIdentifier ?i . ?i datacite:usesIdentifierScheme datacite:doi
+        }
+      } LIMIT 50
+  - name: "8. Publications per provenance (catalogue-only | external-only | both)"
+    sort_key: "08"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      SELECT ?prov (COUNT(DISTINCT ?p) AS ?publications) WHERE {
+        ?p cdc:study_links ?l ; cdc:provenance ?prov
+      } GROUP BY ?prov
+  - name: "9. Only in the catalogue (swap 'catalogue-only' for 'external-only' or 'both')"
+    sort_key: "09"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      SELECT DISTINCT ?p ?citation WHERE {
+        ?p cdc:study_links ?l ; cdc:provenance "catalogue-only" .
+        OPTIONAL { ?p cdc:citation_text ?citation }
+      } LIMIT 50
+  - name: "10. Publications of one study (title, DOI, where found)"
+    sort_key: "10"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      PREFIX dcterms: <http://purl.org/dc/terms/>
+      SELECT DISTINCT ?p ?title ?citation ?prov ?sources WHERE {
+        ?p cdc:study_links ?l ; cdc:provenance ?prov .
+        ?l cdc:study <https://w3id.org/skg-if/ontology/0002d519fd57428bf186ff234a9be697ec0327806c867c110527ffa65020829b> .
+        OPTIONAL { ?p dcterms:title ?title }
+        OPTIONAL { ?p cdc:citation_text ?citation }
+        OPTIONAL { ?p cdc:sources ?sources }
+      }
+  - name: "11. Studies with the most publications, and how many were found externally"
+    sort_key: "11"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      PREFIX dcterms: <http://purl.org/dc/terms/>
+      SELECT ?study (SAMPLE(?title) AS ?title_) (COUNT(DISTINCT ?p) AS ?pubs)
+             (COUNT(DISTINCT ?ext) AS ?external) WHERE {
+        ?l cdc:study ?study . ?p cdc:study_links ?l .
+        OPTIONAL { ?study dcterms:title ?title }
+        OPTIONAL { ?p cdc:provenance ?x . FILTER(?x != "catalogue-only") BIND(?p AS ?ext) }
+      } GROUP BY ?study ORDER BY DESC(?pubs) LIMIT 20
+  - name: "12. Products by kind (literature | software) and provenance"
+    sort_key: "12"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      SELECT ?kind ?prov (COUNT(DISTINCT ?p) AS ?n) WHERE {
+        ?p cdc:kind ?kind ; cdc:provenance ?prov
+      } GROUP BY ?kind ?prov ORDER BY ?kind ?prov
+  - name: "13. Software with the study it belongs to"
+    sort_key: "13"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      PREFIX dcterms: <http://purl.org/dc/terms/>
+      SELECT ?kind ?title ?scholix ?studyTitle WHERE {
+        ?p cdc:kind ?kind ; dcterms:title ?title ; cdc:study_links ?l .
+        FILTER(?kind = "software")
+        ?l cdc:scholix_relation ?scholix ; cdc:study ?s .
+        OPTIONAL { ?s dcterms:title ?studyTitle }
+      } LIMIT 50
+  - name: "14. Publication types by provenance"
+    sort_key: "14"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      SELECT ?subtype ?prov (COUNT(DISTINCT ?p) AS ?n) WHERE {
+        ?p cdc:publication_subtype ?subtype ; cdc:provenance ?prov
+      } GROUP BY ?subtype ?prov ORDER BY ?subtype ?prov
+  - name: "15. Doctoral theses found only externally (change the subtype for books, reports, ...)"
+    sort_key: "15"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      PREFIX dcterms: <http://purl.org/dc/terms/>
+      SELECT DISTINCT ?p ?title ?venue WHERE {
+        ?p cdc:kind "literature" ; cdc:provenance "external-only" ;
+           cdc:publication_subtype "Doctoral thesis" ; dcterms:title ?title .
+        OPTIONAL { ?p cdc:venue ?venue }
+      } LIMIT 20
+  - name: "16. Publications found in both the catalogue and externally, with DOI"
+    sort_key: "16"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      PREFIX datacite: <http://purl.org/spar/datacite/>
+      PREFIX literal: <http://www.essepuntato.it/2010/06/literalreification/>
+      SELECT ?p ?doi WHERE {
+        ?p cdc:provenance "both" ; datacite:hasIdentifier ?i .
+        ?i datacite:usesIdentifierScheme datacite:doi ; literal:hasLiteralValue ?doi
+      } LIMIT 20
+  - name: "17. Studies with the most publications confirmed by both sources (link-level provenance)"
+    sort_key: "17"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      PREFIX dcterms: <http://purl.org/dc/terms/>
+      SELECT ?studyTitle (COUNT(DISTINCT ?p) AS ?pubs) WHERE {
+        ?l cdc:provenance "both" ; cdc:study ?s . ?p cdc:study_links ?l .
+        ?s dcterms:title ?studyTitle
+      } GROUP BY ?studyTitle ORDER BY DESC(?pubs) LIMIT 10
+  - name: "18. Relation types by provenance"
+    sort_key: "18"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      SELECT ?scholix ?prov (COUNT(*) AS ?links) WHERE {
+        ?l cdc:scholix_relation ?scholix ; cdc:provenance ?prov
+      } GROUP BY ?scholix ?prov ORDER BY DESC(?links)
+  - name: "19. Software records and their studies (a study can be missing from this graph)"
+    sort_key: "19"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      PREFIX dcterms: <http://purl.org/dc/terms/>
+      SELECT DISTINCT ?p ?title ?scholix ?studyTitle WHERE {
+        ?p cdc:kind "software" ; dcterms:title ?title ; cdc:study_links ?l .
+        OPTIONAL { ?l cdc:scholix_relation ?scholix }
+        OPTIONAL { ?l cdc:study ?s . ?s dcterms:title ?studyTitle }
+      }
+  - name: "20. Publications linked to many studies (note: some appear twice, catalogue and external copies not merged)"
+    sort_key: "20"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      PREFIX dcterms: <http://purl.org/dc/terms/>
+      SELECT ?p ?title (COUNT(DISTINCT ?s) AS ?studies) WHERE {
+        ?p cdc:study_links ?l ; dcterms:title ?title . ?l cdc:study ?s
+      } GROUP BY ?p ?title HAVING (COUNT(DISTINCT ?s) > 5) ORDER BY DESC(?studies) LIMIT 10
+  - name: "21. Catalogue-only publications by year"
+    sort_key: "21"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      SELECT ?year (COUNT(DISTINCT ?p) AS ?n) WHERE {
+        ?p cdc:publication_year ?year ; cdc:provenance "catalogue-only"
+      } GROUP BY ?year ORDER BY DESC(?year) LIMIT 10
+  - name: "22. Studies with their registered w3id IRI (resolves to the catalogue)"
+    sort_key: "22"
+    query: |-
+      PREFIX owl: <http://www.w3.org/2002/07/owl#>
+      PREFIX dcterms: <http://purl.org/dc/terms/>
+      SELECT ?study ?registered ?title WHERE {
+        ?study owl:sameAs ?registered ; dcterms:title ?title
+      } LIMIT 20
+  - name: "23. Publications and software with their registered w3id IRI"
+    sort_key: "23"
+    query: |-
+      PREFIX owl: <http://www.w3.org/2002/07/owl#>
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      PREFIX dcterms: <http://purl.org/dc/terms/>
+      SELECT ?publication ?registered ?kind ?title WHERE {
+        ?publication owl:sameAs ?registered ; cdc:kind ?kind .
+        OPTIONAL { ?publication dcterms:title ?title }
+      } LIMIT 20
+  - name: "24. Number of publications per study"
+    sort_key: "24"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      PREFIX dcterms: <http://purl.org/dc/terms/>
+      SELECT ?study (SAMPLE(?title) AS ?title_) (COUNT(DISTINCT ?p) AS ?publications) WHERE {
+        ?l cdc:study ?study . ?p cdc:study_links ?l .
+        OPTIONAL { ?study dcterms:title ?title }
+      } GROUP BY ?study ORDER BY DESC(?publications) LIMIT 20
+  - name: "25. How many studies have no publication"
+    sort_key: "25"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      PREFIX fabio: <http://purl.org/spar/fabio/>
+      SELECT (COUNT(DISTINCT ?study) AS ?studies_without_publications) WHERE {
+        ?study a fabio:Work . FILTER NOT EXISTS { ?study cdc:study_links ?x }
+        FILTER NOT EXISTS { ?l cdc:study ?study }
+      }
+  - name: "26. Studies without any publication (English titles)"
+    sort_key: "26"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      PREFIX dcterms: <http://purl.org/dc/terms/>
+      PREFIX fabio: <http://purl.org/spar/fabio/>
+      SELECT ?study ?title WHERE {
+        ?study a fabio:Work ; dcterms:title ?title .
+        FILTER NOT EXISTS { ?study cdc:study_links ?x }
+        FILTER NOT EXISTS { ?l cdc:study ?study }
+        FILTER(LANG(?title) = "en" || LANG(?title) = "")
+      } LIMIT 20
+  - name: "27. Find authors by name (studies' authors, number of studies)"
+    sort_key: "27"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      PREFIX dcterms: <http://purl.org/dc/terms/>
+      PREFIX datacite: <http://purl.org/spar/datacite/>
+      PREFIX literal: <http://www.essepuntato.it/2010/06/literalreification/>
+      PREFIX pro: <http://purl.org/spar/pro/>
+      PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+      PREFIX fabio: <http://purl.org/spar/fabio/>
+      SELECT ?name (COUNT(DISTINCT ?s) AS ?studies) WHERE {
+        ?s a fabio:Work ; pro:isRelatedToRoleInTime ?r .
+        ?r pro:withRole pro:author ; pro:isHeldBy ?a .
+        ?a a foaf:Agent ; foaf:name ?name
+        FILTER(CONTAINS(LCASE(?name), "statistics finland"))
+      } GROUP BY ?name ORDER BY DESC(?studies)
+  - name: "28. Authors with an ORCID, most studies first"
+    sort_key: "28"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      PREFIX dcterms: <http://purl.org/dc/terms/>
+      PREFIX datacite: <http://purl.org/spar/datacite/>
+      PREFIX literal: <http://www.essepuntato.it/2010/06/literalreification/>
+      PREFIX pro: <http://purl.org/spar/pro/>
+      PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+      PREFIX fabio: <http://purl.org/spar/fabio/>
+      SELECT ?name ?orcid (COUNT(DISTINCT ?s) AS ?studies) WHERE {
+        ?s pro:isRelatedToRoleInTime ?r . ?r pro:withRole pro:author ; pro:isHeldBy ?a .
+        ?a foaf:name ?name ; datacite:hasIdentifier ?i .
+        ?i datacite:usesIdentifierScheme datacite:orcid ; literal:hasLiteralValue ?orcid
+      } GROUP BY ?name ?orcid ORDER BY DESC(?studies) LIMIT 50
+  - name: "29. Publications by title (external records; change the word)"
+    sort_key: "29"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      PREFIX dcterms: <http://purl.org/dc/terms/>
+      PREFIX datacite: <http://purl.org/spar/datacite/>
+      PREFIX literal: <http://www.essepuntato.it/2010/06/literalreification/>
+      PREFIX pro: <http://purl.org/spar/pro/>
+      PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+      PREFIX fabio: <http://purl.org/spar/fabio/>
+      SELECT DISTINCT ?pub ?title ?kind ?prov WHERE {
+        ?pub cdc:study_links ?l ; cdc:kind ?kind ; cdc:provenance ?prov ; dcterms:title ?title .
+        FILTER(CONTAINS(LCASE(?title), "loneliness"))
+      } LIMIT 50
+  - name: "30. Publications by words in the citation text (catalogue records; title and authors)"
+    sort_key: "30"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      PREFIX dcterms: <http://purl.org/dc/terms/>
+      PREFIX datacite: <http://purl.org/spar/datacite/>
+      PREFIX literal: <http://www.essepuntato.it/2010/06/literalreification/>
+      PREFIX pro: <http://purl.org/spar/pro/>
+      PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+      PREFIX fabio: <http://purl.org/spar/fabio/>
+      SELECT DISTINCT ?pub ?citation ?prov WHERE {
+        ?pub cdc:study_links ?l ; cdc:provenance ?prov ; cdc:citation_text ?citation .
+        FILTER(CONTAINS(LCASE(?citation), "loneliness"))
+      } LIMIT 50
+  - name: "31. All publications related to a study DOI (change the DOI)"
+    sort_key: "31"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      PREFIX dcterms: <http://purl.org/dc/terms/>
+      PREFIX datacite: <http://purl.org/spar/datacite/>
+      PREFIX literal: <http://www.essepuntato.it/2010/06/literalreification/>
+      PREFIX pro: <http://purl.org/spar/pro/>
+      PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+      PREFIX fabio: <http://purl.org/spar/fabio/>
+      SELECT DISTINCT ?pub ?prov ?scholix ?title ?citation WHERE {
+        ?study datacite:hasIdentifier ?i .
+        ?i datacite:usesIdentifierScheme datacite:doi ; literal:hasLiteralValue ?doi .
+        FILTER(LCASE(STR(?doi)) = LCASE("10.5255/UKDA-SN-6411-9"))
+        ?l cdc:study ?study . ?pub cdc:study_links ?l ; cdc:provenance ?prov .
+        OPTIONAL { ?l cdc:scholix_relation ?scholix }
+        OPTIONAL { ?pub dcterms:title ?title }
+        OPTIONAL { ?pub cdc:citation_text ?citation }
+      }
+  - name: "32. Publications by author name in the citation text (catalogue records only)"
+    sort_key: "32"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      PREFIX dcterms: <http://purl.org/dc/terms/>
+      PREFIX datacite: <http://purl.org/spar/datacite/>
+      PREFIX literal: <http://www.essepuntato.it/2010/06/literalreification/>
+      PREFIX pro: <http://purl.org/spar/pro/>
+      PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+      PREFIX fabio: <http://purl.org/spar/fabio/>
+      SELECT DISTINCT ?pub ?citation WHERE {
+        ?pub cdc:study_links ?l ; cdc:citation_text ?citation .
+        FILTER(CONTAINS(LCASE(?citation), "pulkkinen"))
+      } LIMIT 50
+  - name: "33. Publications about the studies of an author (change the name)"
+    sort_key: "33"
+    query: |-
+      PREFIX cdc: <https://datacatalogue.cessda.eu/ns/cdc#>
+      PREFIX dcterms: <http://purl.org/dc/terms/>
+      PREFIX datacite: <http://purl.org/spar/datacite/>
+      PREFIX literal: <http://www.essepuntato.it/2010/06/literalreification/>
+      PREFIX pro: <http://purl.org/spar/pro/>
+      PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+      PREFIX fabio: <http://purl.org/spar/fabio/>
+      SELECT ?author (COUNT(DISTINCT ?pub) AS ?publications) (COUNT(DISTINCT ?study) AS ?studies) WHERE {
+        ?study pro:isRelatedToRoleInTime ?r . ?r pro:withRole pro:author ; pro:isHeldBy ?a .
+        ?a foaf:name ?author .
+        FILTER(CONTAINS(LCASE(?author), "konu"))
+        ?l cdc:study ?study . ?pub cdc:study_links ?l .
+      } GROUP BY ?author ORDER BY DESC(?publications)

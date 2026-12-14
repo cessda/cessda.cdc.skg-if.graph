@@ -12,3 +12,9 @@ wheels/
 # data
 example_data/*
 out/
+
+# Docker: data for the image build and local secrets
+data/triples.tar.gz
+data/manifest.json
+data/triples/
+.env

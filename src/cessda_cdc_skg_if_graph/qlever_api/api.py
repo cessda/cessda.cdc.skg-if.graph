@@ -1,4 +1,5 @@
 import logging
+import os
 from urllib.parse import parse_qsl, urlencode
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
@@ -6,15 +7,22 @@ from fastapi import FastAPI, HTTPException, Query, Request, Response
 from . import qlever_queries
 
 # Create a FastAPI app
-app = FastAPI()
+# ROOT_PATH is the prefix a reverse proxy strips (for example /api), so generated URLs stay correct
+app = FastAPI(root_path=os.environ.get("ROOT_PATH", ""))
 
 logging = logging.getLogger("uvicorn.error")
+
+
+def _public_url(request: Request) -> str:
+    """The request URL as the client sees it: behind a proxy that strips a prefix (ROOT_PATH) it is put back."""
+    root_path = request.scope.get("root_path", "")
+    return str(request.url.replace(path=root_path + request.url.path))
 
 
 def _search_url(request: Request) -> str:
     """Return the request URL without page/page_size query params."""
     params = [(k, v) for k, v in parse_qsl(str(request.url.query)) if k not in {"page", "page_size"}]
-    base = str(request.url).split("?")[0]
+    base = _public_url(request).split("?")[0]
     return f"{base}?{urlencode(params)}" if params else base
 
 
@@ -54,7 +62,7 @@ def products(
 
     response: dict = {
         "meta": {
-            "local_identifier": str(request.url),
+            "local_identifier": _public_url(request),
             "entity_type": "search_result_page",
             "part_of": {
                 "local_identifier": _search_url(request),
