@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from pathlib import Path
 
@@ -8,7 +9,7 @@ from rdflib import Graph
 
 from cessda_cdc_skg_if_graph.rdf_generator.ddi25_to_skg_if import _JSON_LD_FRAME, _build_context
 
-QLEVER_URL = "http://localhost:7019"
+QLEVER_URL = os.environ.get("QLEVER_URL", "http://localhost:7019")
 
 _FILE_ID_RE = re.compile(r'^[0-9a-f]{64}$')
 

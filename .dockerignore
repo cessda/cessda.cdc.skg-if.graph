@@ -1,0 +1,6 @@
+.git
+.venv
+out
+notebooks
+data/triples
+**/__pycache__

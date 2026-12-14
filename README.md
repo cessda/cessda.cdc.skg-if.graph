@@ -147,3 +147,59 @@ curl http://localhost:8000/products?filter=search.title_abstract:health&page=1&p
 ```
 curl http://localhost:8000/products?filter=topics.cessda.id:economics&page=1&page_size=10
 ```
+
+## Docker: QLever + UI + API as images
+Three images, built from this repo and pushed to GHCR by CI: `cdc-skg-if-graph-qlever` (QLever with the graph baked in),
+`cdc-skg-if-graph-ui` (QLever UI with our backend, prefixes and example queries), `cdc-skg-if-graph-api` (this API).
+The graph is part of the QLever image, so staging and production run exactly the graph that was tested.
+
+### 1. Make the triples archive (on the workstation, in `CDC_es_analysis`)
+```
+bin/package_triples.sh 20261211 OUT/20261014/ALL_publications.jsonld
+```
+It converts the harvested XML (skip with `--reuse` when `out/harvested_records.nt` is current), turns the publications
+JSON-LD into N-Triples, adds the `owl:sameAs` links to the registered w3id IRIs, and writes
+`OUT/triples-20261211/triples-20261211.tar.gz` and `manifest.json` (triple, study and publication counts).
+
+### 2. Publish it and build
+```
+gh release create data-20261211 OUT/triples-20261211/triples-20261211.tar.gz OUT/triples-20261211/manifest.json \
+   --repo cessda/cessda.cdc.skg-if.graph --title "Triples 20261211"
+echo data-20261211 > data/TRIPLES_RELEASE      # in this repo, then PR and merge to main
+```
+A merge to `main` runs `.github/workflows/build.yml`: it downloads that release, builds the QLever image, checks that the
+loaded graph has exactly the manifest's triple count, and pushes all three images as `:staging` and `:sha-<commit>`.
+Staging (Watchtower) picks `:staging` up within minutes. To ship to production publish a GitHub release `v<VERSION>`
+(`VERSION` file must match): `release.yml` re-tags the images of that commit as `:v<VERSION>` and `:latest`, nothing is
+rebuilt. Then on the host: `cd /srv/apps/cdc-graph && ./deploy.sh v<VERSION>` (rollback: the previous tag).
+
+### 3. Run locally
+```
+mkdir -p data && cp /path/to/triples-20261211.tar.gz data/triples.tar.gz       # the build needs it
+docker compose up --build        # UI http://localhost:8176  SPARQL http://localhost:7019  API http://localhost:8000
+```
+Restart to refresh without rebuilding the image: put the `.nt` files in `data/triples/` and run
+`docker compose restart qlever`. If they differ from what the image was built from, the index is rebuilt at start; a
+failed rebuild keeps the old index. `ACCESS_TOKEN` (default `dev-token-change-me`) protects QLever's admin commands.
+Ports can be changed with `QLEVER_PORT`, `UI_PORT`, `API_PORT`.
+
+### 4. The docker host (docker-caddy)
+Files for the host are in `deploy/`: a compose file per environment (`cdc-graph` = production, `cdc-graph-staging`),
+`deploy.sh`, and `Caddyfile.snippet`. Public layout per environment: `/` UI, `/sparql` SPARQL endpoint, `/api` API.
+One-time setup per environment (production shown):
+```
+dig +short graph.skg-if.cessda.eu                # DNS must resolve to the floating IP first
+docker network create cdc-graph-net              # staging: cdc-graph-staging-net
+sudo mkdir -p /srv/apps/cdc-graph && sudo chown debian:debian /srv/apps/cdc-graph
+# copy deploy/cdc-graph/docker-compose.yml and deploy/deploy.sh there; create .env:
+#   ACCESS_TOKEN=<long random secret>             (never commit it; QLever prints it in its own log)
+# grant the host's GHCR token read access to the three new packages (a 403 on pull is the tell)
+cd /srv/apps/cdc-graph && ./deploy.sh v0.1.0      # staging: docker compose up -d
+# attach Caddy to the network in BOTH places of /srv/caddy/docker-compose.yml, add the blocks of Caddyfile.snippet, then:
+cd /srv/caddy && docker compose up -d && docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+docker exec caddy getent hosts cdc-graph-qlever-prod cdc-graph-ui-prod cdc-graph-api-prod   # must resolve, else 502
+curl -s -G https://graph.skg-if.cessda.eu/sparql --data-urlencode 'query=SELECT (COUNT(*) AS ?n) WHERE {?s ?p ?o}'
+curl -s https://graph.skg-if.cessda.eu/api/products?page_size=1
+```
+Memory: QLever runs with `QLEVER_MEMORY_MAX=2G` and a 3 GB container limit by default; set both in `.env` after checking the
+host's RAM (the host is shared with other apps).

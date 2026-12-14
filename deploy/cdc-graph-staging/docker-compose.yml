@@ -1,0 +1,55 @@
+# cdc-graph-staging: QLever (graph baked into the image) + QLever UI + API, behind Caddy at https://graph-staging.skg-if.cessda.eu
+# Lives on the docker host in /srv/apps/cdc-graph-staging/. No published ports: Caddy is the only ingress.
+# Public paths (see ../Caddyfile.snippet): /sparql = SPARQL endpoint, /api = API, / = UI.
+# Needs /srv/apps/cdc-graph-staging/.env with  ACCESS_TOKEN=<secret>.
+# Follows :staging, which every merge to main publishes; Watchtower recreates the containers that carry the label.
+services:
+  qlever:
+    image: ghcr.io/cessda/cdc-skg-if-graph-qlever:${CDC_GRAPH_TAG:-staging}
+    restart: unless-stopped
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+    environment:
+      ACCESS_TOKEN: ${ACCESS_TOKEN:?set ACCESS_TOKEN in .env}
+      QLEVER_MEMORY_MAX: ${QLEVER_MEMORY_MAX:-2G}
+      QLEVER_THREADS: ${QLEVER_THREADS:-2}
+    mem_limit: ${QLEVER_MEM_LIMIT:-3g}
+    cpus: 2
+    networks:
+      internal:
+      cdc-graph-staging-net:
+        aliases:
+          - cdc-graph-qlever-staging
+
+  ui:
+    image: ghcr.io/cessda/cdc-skg-if-graph-ui:${CDC_GRAPH_TAG:-staging}
+    restart: unless-stopped
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+    environment:
+      SPARQL_PUBLIC_URL: https://graph-staging.skg-if.cessda.eu/sparql
+    mem_limit: 512m
+    networks:
+      cdc-graph-staging-net:
+        aliases:
+          - cdc-graph-ui-staging
+
+  api:
+    image: ghcr.io/cessda/cdc-skg-if-graph-api:${CDC_GRAPH_TAG:-staging}
+    restart: unless-stopped
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+    environment:
+      QLEVER_URL: http://qlever:7019
+      ROOT_PATH: /api
+    mem_limit: 512m
+    networks:
+      internal:
+      cdc-graph-staging-net:
+        aliases:
+          - cdc-graph-api-staging
+
+networks:
+  internal:
+  cdc-graph-staging-net:
+    external: true

@@ -1,0 +1,28 @@
+# Add to /srv/caddy/Caddyfile on the docker host, after attaching Caddy to cdc-graph-net and cdc-graph-staging-net
+# (services.caddy.networks AND the top-level networks: block of /srv/caddy/docker-compose.yml), and after DNS resolves.
+# Paths: /sparql = QLever (prefix stripped), /api = FastAPI (prefix stripped, the app knows it as ROOT_PATH=/api),
+# everything else = QLever UI. The UI is reached at "/", which redirects to /default.
+
+graph.skg-if.cessda.eu {
+    handle_path /sparql* {
+        reverse_proxy cdc-graph-qlever-prod:7019
+    }
+    handle_path /api/* {
+        reverse_proxy cdc-graph-api-prod:8000
+    }
+    handle {
+        reverse_proxy cdc-graph-ui-prod:7000
+    }
+}
+
+graph-staging.skg-if.cessda.eu {
+    handle_path /sparql* {
+        reverse_proxy cdc-graph-qlever-staging:7019
+    }
+    handle_path /api/* {
+        reverse_proxy cdc-graph-api-staging:8000
+    }
+    handle {
+        reverse_proxy cdc-graph-ui-staging:7000
+    }
+}
