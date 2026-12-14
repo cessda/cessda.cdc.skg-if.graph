@@ -139,7 +139,9 @@ curl -sI https://graph-staging.skg-if.cessda.eu/                                
 Production: same steps with `cdc-graph-net`, `/srv/apps/cdc-graph`, `deploy.sh v<VERSION>` instead of `docker compose up -d`.
 
 ### Functional smoke test
-Healthchecks only show that the processes answer. After every deploy, run a real query and open the UI:
+Healthchecks only show that the processes answer. After every deploy run `deploy/smoke-test.sh https://<host> <expected-triples>`
+from the repository (read-only requests; `<expected-triples>` is the `triples` value of the release's `manifest.json`), and open the UI.
+The manual version of the same checks:
 1. `/sparql` with the count query above, compare with `manifest.json` of the release.
 2. `/api/products?filter=identifiers.scheme:doi&page_size=1` returns a study.
 3. Open `https://<host>/`, pick an example query (for example "14. Publication types by provenance") and run it.
